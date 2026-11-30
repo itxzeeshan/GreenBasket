@@ -33,6 +33,18 @@ Requirements:
 Health check: GET http://localhost:5000/health
 Response includes `db: connected` when MongoDB is reachable.
 
+### API endpoints
+
+| Method | Path                   | Description                |
+| ------ | ---------------------- | -------------------------- |
+| GET    | `/health`              | Server and database status |
+| POST   | `/api/auth/register`   | Create account             |
+| POST   | `/api/auth/verify-otp` | Verify email with OTP      |
+| POST   | `/api/auth/login`      | Get tokens                 |
+| POST   | `/api/auth/refresh`    | Refresh access token       |
+| POST   | `/api/auth/logout`     | Log out                    |
+| GET    | `/api/auth/me`         | Current user and profile   |
+
 ### Seed database
 
 npm run seed # from server/
