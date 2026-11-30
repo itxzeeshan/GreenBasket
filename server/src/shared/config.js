@@ -18,8 +18,19 @@ if (
   throw new Error("MONGODB_URI must start with mongodb:// or mongodb+srv://");
 }
 
+const jwtSecret = process.env.JWT_SECRET;
+
+if (!jwtSecret || jwtSecret.length < 32) {
+  throw new Error(
+    "JWT_SECRET is required and must be at least 32 characters. Add it to server/.env.",
+  );
+}
+
 export const config = Object.freeze({
   mongoUri,
   port: Number(process.env.PORT) || 5000,
   nodeEnv: process.env.NODE_ENV || "development",
+  jwtSecret,
+  jwtAccessExpiry: process.env.JWT_ACCESS_EXPIRY || "15m",
+  jwtRefreshExpiry: process.env.JWT_REFRESH_EXPIRY || "7d",
 });
