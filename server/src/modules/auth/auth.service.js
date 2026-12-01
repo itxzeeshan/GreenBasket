@@ -74,6 +74,14 @@ function issueTokens(user) {
   return { accessToken, refreshToken };
 }
 
+export function signAccessToken(user) {
+  return jwt.sign(
+    { sub: user._id.toString(), role: user.role },
+    config.jwtSecret,
+    { algorithm: "HS256", expiresIn: config.jwtAccessExpiry },
+  );
+}
+
 export async function verifyOtp({ email, otp }) {
   notImplemented("verifyOtp"); // returns { verified: true }, 400 on bad/expired OTP
 }
