@@ -27,6 +27,12 @@ const userSchema = new mongoose.Schema(
     refreshTokenHash: {
       type: String,
     },
+    otpHash: {
+      type: String,
+    },
+    otpExpiresAt: {
+      type: Date,
+    },
   },
   { timestamps: true },
 );
