@@ -12,6 +12,7 @@ import {
   refreshAccessToken,
   logoutUser,
   verifyOtp,
+  getMe,
 } from "./auth.service.js";
 import { HttpError } from "../../shared/httpError.js";
 import { config } from "../../shared/config.js";
@@ -89,7 +90,14 @@ const logoutHandler = async (req, res) => {
   }
 };
 
-const meHandler = notImplemented;
+const meHandler = async (req, res) => {
+  try {
+    const result = await getMe(req.user.id);
+    return res.status(200).json(result);
+  } catch (err) {
+    return sendError(res, err, "me");
+  }
+};
 
 router.post("/register", validateRegister, registerHandler);
 router.post("/verify-otp", validateVerifyOtp, verifyOtpHandler);

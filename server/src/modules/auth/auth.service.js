@@ -195,5 +195,23 @@ export async function logoutUser(userId) {
 }
 
 export async function getMe(userId) {
-  notImplemented("getMe"); // { user, profile }, 404 if missing
+  // select() sirf safe fields laata hai, so passwordHash/refreshTokenHash/otp kabhi nahi aate
+  const user = await User.findById(userId).select("email role isVerified");
+  if (!user) throw new HttpError(401, "Unauthorized"); // token valid but user deleted
+
+  const profile = await Profile.findOne({ userId: user._id });
+
+  return {
+    user: {
+      id: user._id.toString(),
+      email: user.email,
+      role: user.role,
+      isVerified: user.isVerified,
+    },
+    profile: {
+      displayName: profile?.displayName ?? null,
+      phone: profile?.phone ?? null,
+      avatarUrl: profile?.avatarUrl ?? null,
+    },
+  };
 }
