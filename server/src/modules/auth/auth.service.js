@@ -61,17 +61,8 @@ export async function registerUser({ email, password, role, displayName }) {
 
 // Creates a short-lived access token and a longer-lived refresh token
 function issueTokens(user) {
-  const accessToken = jwt.sign(
-    { sub: user._id.toString(), role: user.role },
-    config.jwtSecret,
-    { expiresIn: config.jwtAccessExpiry },
-  );
-  const refreshToken = jwt.sign(
-    { sub: user._id.toString() },
-    config.jwtSecret,
-    { expiresIn: config.jwtRefreshExpiry },
-  );
-  return { accessToken, refreshToken };
+  const accessToken = signAccessToken(user);
+  return accessToken;
 }
 
 export function signAccessToken(user) {
@@ -82,8 +73,60 @@ export function signAccessToken(user) {
   );
 }
 
-export async function verifyOtp({ email, otp }) {
-  notImplemented("verifyOtp"); // returns { verified: true }, 400 on bad/expired OTP
+function hashToken(token) {
+  return crypto.createHash("sha256").update(token).digest("hex");
+}
+
+async function issueRefreshToken(user) {
+  const refreshToken = jwt.sign(
+    { sub: user._id.toString(), typ: "refresh", jti: crypto.randomUUID() },
+    config.jwtSecret,
+    { algorithm: "HS256", expiresIn: config.jwtRefreshExpiry },
+  );
+  await User.updateOne(
+    { _id: user._id },
+    { $set: { refreshTokenHash: hashToken(refreshToken) } },
+  );
+  return refreshToken;
+}
+
+export async function verifyOtp(email, otp) {
+  // 1. Validate input: email string, otp exactly 6 digits
+  if (!email || typeof email !== "string" || !otp || typeof otp !== "string") {
+    throw new HttpError(400, "email and otp are required");
+  }
+  if (!/^\d{6}$/.test(otp)) {
+    throw new HttpError(400, "otp must be a 6-digit number");
+  }
+
+  // 2. Find user (register jis tarah email save karta hai, wahi normalize karo)
+  const user = await User.findOne({ email: email.toLowerCase().trim() });
+  if (!user) throw new HttpError(404, "Email not found");
+
+  // 3. Already verified -> idempotent success
+  if (user.isVerified) {
+    return { message: "Email already verified", verified: true };
+  }
+
+  // 4. OTP must exist and must not be expired
+  if (!user.otpHash || !user.otpExpiresAt) {
+    throw new HttpError(400, "No OTP found, please register again");
+  }
+  if (user.otpExpiresAt.getTime() < Date.now()) {
+    throw new HttpError(400, "OTP expired");
+  }
+
+  // 5. Compare OTP with stored hash
+  const ok = await bcrypt.compare(otp, user.otpHash);
+  if (!ok) throw new HttpError(400, "Invalid OTP"); // 400, not 401
+
+  // 6. Mark verified and clear OTP fields
+  await User.updateOne(
+    { _id: user._id },
+    { $set: { isVerified: true }, $unset: { otpHash: "", otpExpiresAt: "" } },
+  );
+
+  return { message: "Email verified successfully", verified: true };
 }
 
 export async function loginUser({ email, password }) {
@@ -108,30 +151,47 @@ export async function loginUser({ email, password }) {
 
   const profile = await Profile.findOne({ userId: user._id });
 
-  const { accessToken, refreshToken } = issueTokens(user);
+  const accessToken = signAccessToken(user);
+  // NEW (sahi): issueRefreshToken token banata hai aur sha256 hash DB mein save karta hai
+  const refreshToken = await issueRefreshToken(user);
 
-  // store only a hash of the refresh token, never the token itself
-  user.refreshTokenHash = await bcrypt.hash(refreshToken, 10);
-  await user.save();
-
-  return {
-    accessToken,
-    refreshToken,
-    user: {
-      id: user._id,
-      email: user.email,
-      role: user.role,
-      displayName: profile?.displayName ?? user.email.split("@")[0],
-    },
-  };
+  return { accessToken: signAccessToken(user), refreshToken };
 }
 
 export async function refreshAccessToken(refreshToken) {
-  notImplemented("refreshAccessToken"); // { accessToken, refreshToken? }, 401 invalid
+  if (!refreshToken || typeof refreshToken !== "string") {
+    throw new HttpError(400, "refreshToken is required");
+  }
+
+  let payload;
+  try {
+    payload = jwt.verify(refreshToken, config.jwtSecret, {
+      algorithms: ["HS256"],
+    });
+  } catch {
+    throw new HttpError(401, "Unauthorized"); // bad signature or expired
+  }
+  if (payload.typ !== "refresh") throw new HttpError(401, "Unauthorized");
+
+  const user = await User.findById(payload.sub);
+  if (!user || !user.refreshTokenHash) throw new HttpError(401, "Unauthorized");
+
+  const presented = Buffer.from(hashToken(refreshToken));
+  const stored = Buffer.from(user.refreshTokenHash);
+  if (
+    presented.length !== stored.length ||
+    !crypto.timingSafeEqual(presented, stored)
+  ) {
+    throw new HttpError(401, "Unauthorized"); // old or revoked token
+  }
+
+  // Rotation: new refresh token replaces the stored hash, old one stops working
+  const newRefreshToken = await issueRefreshToken(user);
+  return { accessToken: signAccessToken(user), refreshToken: newRefreshToken };
 }
 
 export async function logoutUser(userId) {
-  notImplemented("logoutUser"); // clears refresh hash
+  await User.updateOne({ _id: userId }, { $unset: { refreshTokenHash: "" } });
 }
 
 export async function getMe(userId) {

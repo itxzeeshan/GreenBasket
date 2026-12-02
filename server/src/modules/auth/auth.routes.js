@@ -6,7 +6,13 @@ import {
   validateLogin,
 } from "./auth.middleware.js";
 
-import { registerUser, loginUser } from "./auth.service.js";
+import {
+  registerUser,
+  loginUser,
+  refreshAccessToken,
+  logoutUser,
+  verifyOtp,
+} from "./auth.service.js";
 import { HttpError } from "../../shared/httpError.js";
 import { config } from "../../shared/config.js";
 
@@ -34,7 +40,16 @@ const registerHandler = async (req, res) => {
     return res.status(500).json({ message: "Internal server error" });
   }
 };
-const verifyOtpHandler = notImplemented;
+
+const verifyOtpHandler = async (req, res) => {
+  try {
+    const result = await verifyOtp(req.body?.email, req.body?.otp);
+    return res.status(200).json(result);
+  } catch (err) {
+    return sendError(res, err, "verify-otp");
+  }
+};
+
 const loginHandler = async (req, res) => {
   try {
     const result = await loginUser(req.body); // { accessToken, refreshToken, user }
@@ -47,8 +62,33 @@ const loginHandler = async (req, res) => {
     return res.status(500).json({ message: "Internal server error" });
   }
 };
-const refreshHandler = notImplemented;
-const logoutHandler = notImplemented;
+
+function sendError(res, err, label) {
+  if (err instanceof HttpError) {
+    return res.status(err.status).json({ message: err.message });
+  }
+  console.error(`${label} failed:`, err);
+  return res.status(500).json({ message: "Internal server error" });
+}
+
+const refreshHandler = async (req, res) => {
+  try {
+    const result = await refreshAccessToken(req.body?.refreshToken);
+    return res.status(200).json(result);
+  } catch (err) {
+    return sendError(res, err, "refresh");
+  }
+};
+
+const logoutHandler = async (req, res) => {
+  try {
+    await logoutUser(req.user.id);
+    return res.status(200).json({ message: "Logged out" });
+  } catch (err) {
+    return sendError(res, err, "logout");
+  }
+};
+
 const meHandler = notImplemented;
 
 router.post("/register", validateRegister, registerHandler);
