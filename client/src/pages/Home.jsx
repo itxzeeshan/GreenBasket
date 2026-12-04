@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { getHealth } from "../api/client.js";
+import { Link } from "react-router-dom";
 
 const Home = () => {
   const [loading, setLoading] = useState(true);
@@ -29,6 +30,10 @@ const Home = () => {
     <main>
       <h1>GreenBasket — System status</h1>
       <p>Local grocery marketplace</p>
+
+      <nav>
+        <Link to="/login">Login</Link> | <Link to="/register">Register</Link>
+      </nav>
 
       <div id="api-status">
         {loading && <p>Connecting to API…</p>}
