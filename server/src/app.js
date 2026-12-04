@@ -1,12 +1,15 @@
 import express from "express";
 import cors from "cors";
+import { config } from "./shared/config.js";
 import { isDbConnected } from "./shared/db.js";
 import authRoutes from "./modules/auth/auth.routes.js";
+import cookieParser from "cookie-parser";
 
 const app = express();
 
-app.use(cors({ origin: "http://localhost:5173" }));
+app.use(cors({ origin: config.clientUrl, credentials: true }));
 app.use(express.json());
+app.use(cookieParser()); // fills req.cookies so we can read the refresh cookie
 
 app.get("/health", (req, res) => {
   if (isDbConnected()) {

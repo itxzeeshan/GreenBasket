@@ -33,4 +33,7 @@ export const config = Object.freeze({
   jwtSecret,
   jwtAccessExpiry: process.env.JWT_ACCESS_EXPIRY || "15m",
   jwtRefreshExpiry: process.env.JWT_REFRESH_EXPIRY || "7d",
+  clientUrl: process.env.CLIENT_URL || "http://localhost:5173",
+  refreshCookieMaxAgeMs:
+    Number(process.env.REFRESH_COOKIE_MAX_AGE_MS) || 7 * 24 * 60 * 60 * 1000,
 });

@@ -11,10 +11,6 @@ import { config } from "../../shared/config.js";
 
 const OTP_TTL_MS = 10 * 60 * 1000; // OTP valid for 10 minutes
 
-const notImplemented = (name) => {
-  throw new Error(`${name} is not implemented yet`);
-};
-
 export async function registerUser({ email, password, role, displayName }) {
   const normalizedEmail = String(email).toLowerCase().trim();
 
@@ -152,15 +148,24 @@ export async function loginUser({ email, password }) {
   const profile = await Profile.findOne({ userId: user._id });
 
   const accessToken = signAccessToken(user);
-  // NEW (sahi): issueRefreshToken token banata hai aur sha256 hash DB mein save karta hai
   const refreshToken = await issueRefreshToken(user);
 
-  return { accessToken: signAccessToken(user), refreshToken };
+  return {
+    accessToken,
+    refreshToken, // the route puts this in a cookie, it is NOT sent in the JSON body
+    user: {
+      id: user._id.toString(),
+      email: user.email,
+      role: user.role,
+      isVerified: user.isVerified,
+      displayName: profile?.displayName ?? null,
+    },
+  };
 }
 
 export async function refreshAccessToken(refreshToken) {
   if (!refreshToken || typeof refreshToken !== "string") {
-    throw new HttpError(400, "refreshToken is required");
+    throw new HttpError(401, "Unauthorized");
   }
 
   let payload;
@@ -188,6 +193,19 @@ export async function refreshAccessToken(refreshToken) {
   // Rotation: new refresh token replaces the stored hash, old one stops working
   const newRefreshToken = await issueRefreshToken(user);
   return { accessToken: signAccessToken(user), refreshToken: newRefreshToken };
+}
+
+// Logout via the refresh cookie, so it works even when the access token has expired
+export async function logoutByRefreshToken(refreshToken) {
+  if (!refreshToken) return; // nothing to revoke
+  try {
+    const payload = jwt.verify(refreshToken, config.jwtSecret, {
+      algorithms: ["HS256"],
+    });
+    if (payload.typ === "refresh") await logoutUser(payload.sub);
+  } catch {
+    // invalid or expired token: there is nothing left to revoke
+  }
 }
 
 export async function logoutUser(userId) {
