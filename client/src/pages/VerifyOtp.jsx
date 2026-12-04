@@ -1,5 +1,11 @@
 import { useState } from "react";
 import { Link, useLocation } from "react-router-dom";
+import AuthLayout from "../components/AuthLayout";
+import {
+  inputClass,
+  labelClass,
+  primaryButtonClass,
+} from "../components/formStyles.js";
 
 export default function VerifyOtp() {
   // Register page will later navigate here with: navigate("/verify-otp", { state: { email } })
@@ -14,38 +20,57 @@ export default function VerifyOtp() {
   }
 
   return (
-    <main>
-      <h1>Verify your email</h1>
-      <p>We've sent a 6-digit code to your email address.</p>
+    <AuthLayout>
+      <h1 className="text-center text-2xl font-bold text-slate-900">
+        Verify your email
+      </h1>
+      <p className="mt-1 text-center text-sm text-slate-500">
+        We've sent a 6-digit code to your email address. Please enter it below.
+      </p>
 
-      <form onSubmit={handleSubmit}>
-        <label htmlFor="email">Email address</label>
-        <input
-          id="email"
-          type="email"
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          required
-        />
+      <form onSubmit={handleSubmit} className="mt-6 space-y-4">
+        <div>
+          <label htmlFor="email" className={labelClass}>
+            Email address
+          </label>
+          <input
+            id="email"
+            type="email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            className={inputClass}
+          />
+        </div>
+        <div>
+          <label htmlFor="otp" className={labelClass}>
+            6-digit code
+          </label>
+          <input
+            id="otp"
+            type="text"
+            inputMode="numeric"
+            maxLength={6}
+            autoComplete="one-time-code"
+            value={otp}
+            onChange={(e) => setOtp(e.target.value.replace(/\D/g, ""))}
+            className={`${inputClass} text-center text-xl tracking-[0.5em]`}
+          />
+        </div>
 
-        <label htmlFor="otp">6-digit code</label>
-        <input
-          id="otp"
-          type="text"
-          inputMode="numeric"
-          maxLength={6}
-          pattern="\d{6}"
-          value={otp}
-          onChange={(e) => setOtp(e.target.value.replace(/\D/g, ""))}
-          required
-        />
-
-        <button type="submit">Verify</button>
+        <button type="submit" className={primaryButtonClass}>
+          Verify
+        </button>
       </form>
 
-      <p>
-        Back to <Link to="/login">Log in</Link>
+      <p className="mt-5 text-center text-sm text-slate-600">
+        Back to{" "}
+        <Link
+          to="/login"
+          className="font-medium text-indigo-600 hover:underline"
+        >
+          Log in
+        </Link>
       </p>
-    </main>
+    </AuthLayout>
   );
 }
