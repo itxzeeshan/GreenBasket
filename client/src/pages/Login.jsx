@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import AuthLayout from "../components/AuthLayout.jsx";
 import { useAuth } from "../hooks/useAuth.js";
 import {
@@ -11,6 +11,8 @@ import {
 export default function Login() {
   const { login } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
+  const successMessage = location.state?.message; // set by VerifyOtp after success
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -46,6 +48,14 @@ export default function Login() {
       <p className="mt-1 text-center text-sm text-slate-500">
         Please enter your details to sign in.
       </p>
+      {successMessage && (
+        <p
+          role="status"
+          className="mt-4 rounded-lg bg-green-50 px-3 py-2 text-center text-sm text-green-700"
+        >
+          {successMessage}
+        </p>
+      )}
 
       <form onSubmit={handleSubmit} className="mt-6 space-y-4" noValidate>
         <div>

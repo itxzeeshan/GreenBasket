@@ -36,7 +36,7 @@ export function AuthProvider({ children }) {
 
         // Option B for boot: refresh response may not include the user, so ask /me
         const me = await apiRequest("/api/auth/me");
-        setUser(me.user ?? me); // adjust to your getMe response shape
+        setUser({ ...me.user, displayName: me.profile?.displayName ?? null });
       } catch {
         // No valid session: simply stay logged out
         accessTokenRef.current = null;
