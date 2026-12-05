@@ -12,6 +12,9 @@ export default function Login() {
   const { login } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
+  // Where the user was trying to go before being sent to /login
+  const from = location.state?.from;
+  const redirectTo = from ? `${from.pathname}${from.search}` : "/";
   const successMessage = location.state?.message; // set by VerifyOtp after success
 
   const [email, setEmail] = useState("");
@@ -31,7 +34,7 @@ export default function Login() {
     setLoading(true);
     try {
       await login(email.trim(), password);
-      navigate("/"); // dashboards will replace this after ProtectedRoute
+      navigate(redirectTo, { replace: true }); // dashboards will replace this after ProtectedRoute
     } catch (err) {
       // Server message: 400 bad input, 401 wrong credentials, 403 not verified
       setError(err.message);
