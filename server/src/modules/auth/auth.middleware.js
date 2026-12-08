@@ -34,6 +34,25 @@ export function requireAuth(req, res, next) {
   }
 }
 
+// Factory: requireRole("vendor") returns a middleware function.
+// ...roles collects every argument into an array, e.g. requireRole("vendor", "customer").
+export function requireRole(...roles) {
+  return (req, res, next) => {
+    // requireAuth must run first, otherwise req.user does not exist
+    if (!req.user) {
+      return res.status(401).json({ message: "Unauthorized" });
+    }
+
+    // Authenticated, but the role is not allowed: 403, not 401
+    if (!roles.includes(req.user.role)) {
+      return res.status(403).json({ message: "Forbidden" });
+    }
+
+    // Role matches: continue to the next middleware or handler
+    next();
+  };
+}
+
 // Validators live in auth.schema.js; re-exported so routes can import from one place.
 export {
   validateRegister,

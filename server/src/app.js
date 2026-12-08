@@ -4,6 +4,7 @@ import { config } from "./shared/config.js";
 import { isDbConnected } from "./shared/db.js";
 import authRoutes from "./modules/auth/auth.routes.js";
 import cookieParser from "cookie-parser";
+import { requireAuth, requireRole } from "./modules/auth/auth.middleware.js";
 
 const app = express();
 
@@ -17,6 +18,14 @@ app.get("/health", (req, res) => {
   }
   return res.status(503).json({ status: "degraded", db: "disconnected" });
 });
+app.get(
+  "/api/_test/vendor-only",
+  requireAuth,
+  requireRole("vendor"),
+  (req, res) => {
+    res.json({ ok: true, role: req.user.role });
+  },
+);
 
 app.use("/api/auth", authRoutes);
 
