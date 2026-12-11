@@ -1,6 +1,6 @@
 import mongoose from "mongoose";
 import Store from "../modules/stores/store.model.js";
-import { HttpError } from "./httpError.js";
+import { HttpError, sendError } from "./httpError.js";
 
 // Loads the store and makes sure it belongs to the given user.
 // Returns the store document so the handler does not need to query again.
