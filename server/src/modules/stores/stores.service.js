@@ -54,9 +54,10 @@ export async function createStore(userId, data) {
   }
 }
 
-// Stub: implemented in 9.10 (scoped query by userId)
+// Returns the vendor's store, or null if they have not opened one yet.
+// It does NOT throw when nothing is found; the route decides the status.
 export async function getStoreByUserId(userId) {
-  throw new HttpError(501, "getStoreByUserId not implemented yet");
+  return Store.findOne({ userId });
 }
 
 // Takes an already-loaded store document and applies the allowed changes

@@ -29,7 +29,14 @@ async function createStoreHandler(req, res) {
 
 async function getMyStoreHandler(req, res) {
   try {
+    // userId comes from the JWT only; there is no :id in this URL
     const store = await getStoreByUserId(req.user.id);
+
+    // No store yet: 404 is the signal Chapter 10 uses to start onboarding
+    if (!store) {
+      return res.status(404).json({ message: "Store not found" });
+    }
+
     res.json({ store });
   } catch (err) {
     sendError(res, err);
