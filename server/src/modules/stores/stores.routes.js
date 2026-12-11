@@ -2,9 +2,32 @@ import { Router } from "express";
 import { requireAuth, requireRole } from "../auth/auth.middleware.js";
 import { assertStoreOwnerFromParams } from "../../shared/ownership.js";
 import { sendError } from "../../shared/httpError.js";
-import { updateStore } from "./stores.service.js";
+import {
+  createStore,
+  getStoreByUserId,
+  updateStore,
+} from "./stores.service.js";
 
 const router = Router();
+
+// Thin handlers: call the service, send the result, let sendError handle failures
+async function createStoreHandler(req, res) {
+  try {
+    const store = await createStore(req.user.id, req.body);
+    res.status(201).json({ store });
+  } catch (err) {
+    sendError(res, err);
+  }
+}
+
+async function getMyStoreHandler(req, res) {
+  try {
+    const store = await getStoreByUserId(req.user.id);
+    res.json({ store });
+  } catch (err) {
+    sendError(res, err);
+  }
+}
 
 async function updateStoreHandler(req, res) {
   try {
@@ -26,7 +49,9 @@ async function updateStoreHandler(req, res) {
   }
 }
 
-// Order matters: authn -> role -> ownership -> handler
+// Order matters: "/" and "/me" before "/:id"
+router.post("/", requireAuth, requireRole("vendor"), createStoreHandler);
+router.get("/me", requireAuth, requireRole("vendor"), getMyStoreHandler);
 router.patch(
   "/:id",
   requireAuth,
