@@ -26,6 +26,11 @@ export default function Login() {
     e.preventDefault();
     setError("");
 
+    const user = await login(email.trim(), password);
+    // intended page first, otherwise a home for each role
+    const defaultHome = user.role === "vendor" ? "/vendor" : "/";
+    navigate(from ? redirectTo : defaultHome, { replace: true });
+
     if (!email.trim() || !password) {
       setError("Please enter your email and password.");
       return;
