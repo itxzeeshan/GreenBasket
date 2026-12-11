@@ -7,7 +7,7 @@ import {
   getStoreByUserId,
   updateStore,
 } from "./stores.service.js";
-import { validateCreateStore } from "./stores.schema.js";
+import { validateCreateStore, validateUpdateStore } from "./stores.schema.js";
 
 const router = Router();
 
@@ -45,10 +45,20 @@ async function getMyStoreHandler(req, res) {
 
 async function updateStoreHandler(req, res) {
   try {
-    // req.store was loaded and ownership-checked by assertStoreOwnerFromParams
-    const store = await updateStore(req.store, req.body ?? {});
+    // Ownership was already checked by middleware; req.store is the owner's store
+    const { errors, data } = validateUpdateStore(req.body);
+    if (Object.keys(errors).length > 0) {
+      return res.status(400).json({ errors });
+    }
 
-    // Send only safe fields, userId is intentionally not exposed
+    // An empty or all-unknown body would change nothing, so say so clearly
+    if (Object.keys(data).length === 0) {
+      return res.status(400).json({ message: "No fields to update" });
+    }
+
+    const store = await updateStore(req.store, data);
+
+    // userId is intentionally not exposed in the response
     res.json({
       store: {
         id: store._id,
@@ -56,13 +66,14 @@ async function updateStoreHandler(req, res) {
         slug: store.slug,
         description: store.description,
         address: store.address,
+        logoUrl: store.logoUrl,
+        updatedAt: store.updatedAt,
       },
     });
   } catch (err) {
     sendError(res, err);
   }
 }
-
 // Order matters: "/" and "/me" before "/:id"
 router.post("/", requireAuth, requireRole("vendor"), createStoreHandler);
 router.get("/me", requireAuth, requireRole("vendor"), getMyStoreHandler);

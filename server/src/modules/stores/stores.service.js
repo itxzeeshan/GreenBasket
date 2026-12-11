@@ -25,7 +25,7 @@ async function generateUniqueSlug(name) {
 }
 // Only these fields may be changed through PATCH.
 // userId, _id, slug etc. are NOT here, so they can never be overwritten.
-const ALLOWED_FIELDS = ["name", "description", "address"];
+const ALLOWED_FIELDS = ["name", "description", "address", "logoUrl"];
 
 import Store from "./store.model.js";
 
@@ -60,18 +60,14 @@ export async function getStoreByUserId(userId) {
   return Store.findOne({ userId });
 }
 
-// Takes an already-loaded store document and applies the allowed changes
-export async function updateStore(store, payload) {
+// Applies already-validated data to an already-loaded store
+export async function updateStore(store, data) {
   for (const key of ALLOWED_FIELDS) {
-    // Skip fields that were not sent
-    if (payload[key] === undefined) continue;
-
-    if (typeof payload[key] !== "string") {
-      throw new HttpError(400, `${key} must be a string`);
+    if (data[key] !== undefined) {
+      store[key] = data[key];
     }
-    store[key] = payload[key];
   }
 
-  // Mongoose validates and saves the document, returns the updated one
+  // save() validates, writes to MongoDB and refreshes updatedAt
   return store.save();
 }
