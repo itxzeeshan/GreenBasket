@@ -7,13 +7,20 @@ import {
   getStoreByUserId,
   updateStore,
 } from "./stores.service.js";
+import { validateCreateStore } from "./stores.schema.js";
 
 const router = Router();
 
-// Thin handlers: call the service, send the result, let sendError handle failures
 async function createStoreHandler(req, res) {
   try {
-    const store = await createStore(req.user.id, req.body);
+    // Validate and clean the body first; invalid input stops here with 400
+    const { errors, data } = validateCreateStore(req.body);
+    if (Object.keys(errors).length > 0) {
+      return res.status(400).json({ errors });
+    }
+
+    // userId comes from the verified JWT, never from the body
+    const store = await createStore(req.user.id, data);
     res.status(201).json({ store });
   } catch (err) {
     sendError(res, err);
