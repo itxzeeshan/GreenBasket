@@ -45,6 +45,64 @@ Response includes `db: connected` when MongoDB is reachable.
 | POST   | `/api/auth/logout`     | Log out                    |
 | GET    | `/api/auth/me`         | Current user and profile   |
 
+## Stores API
+
+Base path: `/api/stores`. All routes need `Authorization: Bearer <accessToken>` and the **vendor** role.
+Customers get `403`, requests without a valid token get `401`.
+
+### POST /api/stores
+
+Creates the authenticated vendor's store. One store per vendor.
+
+- **Role:** vendor
+- **Body:**
+
+  ```json
+  {
+    "name": "Test Shop",
+    "description": "Local greens",
+    "address": "1 Market St",
+    "logoUrl": "https://example.com/logo.png"
+  }
+  ```
+
+  Only `name` is required (max 80 characters). `logoUrl` must be a valid URL if sent.
+  `userId` and `slug` are set by the server. Sending `userId` returns `400`.
+
+- **Responses:**
+  - `201` `{ "store": { ... } }` store created
+  - `400` `{ "errors": { "field": "message" } }` invalid body
+  - `401` missing or invalid token
+  - `403` caller is not a vendor
+  - `409` `{ "message": "You already have a store" }` this vendor already has a store (duplicate create)
+
+### GET /api/stores/me
+
+Returns the authenticated vendor's own store. The store is found by the `userId` in the JWT, so there is no id in the URL.
+
+- **Role:** vendor
+- **Responses:**
+  - `200` `{ "store": { ... } }`
+  - `401` missing or invalid token
+  - `403` caller is not a vendor
+  - `404` `{ "message": "Store not found" }` the vendor has not created a store yet
+
+A `404` here is not an error. The client treats it as "start onboarding" (Chapter 10).
+
+### PATCH /api/stores/:id
+
+Partially updates a store. Only the owner may update it.
+
+- **Role:** vendor, and must own the store (`assertStoreOwner`)
+- **Body:** any of `name`, `description`, `address`, `logoUrl`. An empty body is rejected.
+  `userId`, `slug` and `_id` cannot be changed.
+- **Responses:**
+  - `200` `{ "store": { "id", "name", "slug", "description", "address", "logoUrl", "updatedAt" } }`
+  - `400` invalid fields, or `{ "message": "No fields to update" }`
+  - `401` missing or invalid token
+  - `403` the store belongs to another vendor (or the caller is not a vendor)
+  - `404` invalid id format or store not found
+
 ### Seed database
 
 npm run seed # from server/
