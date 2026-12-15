@@ -60,6 +60,7 @@ export async function apiRequest(path, { method = "GET", body } = {}) {
       data?.message || `Request failed (${response.status})`,
     );
     error.status = response.status;
+    error.data = data; // keep the full server response (e.g. field errors)
     throw error;
   }
 
