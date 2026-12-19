@@ -1,5 +1,6 @@
 import mongoose from "mongoose";
 import Store from "../modules/stores/store.model.js";
+import productModel from "../modules/products/product.model.js";
 import { HttpError, sendError } from "./httpError.js";
 
 // Loads the store and makes sure it belongs to the given user.
@@ -37,4 +38,19 @@ export async function assertStoreOwnerFromParams(req, res, next) {
   } catch (err) {
     sendError(res, err);
   }
+}
+
+// Loads the product and makes sure it belongs to the vendor's own store.
+// Returns the product so the caller does not need to query again.
+export async function assertProductOwner(productId, userId) {
+  const store = await Store.findOne({ userId });
+  if (!store) throw new HttpError(404, "Store not found");
+
+  const product = await Product.findById(productId);
+  if (!product) throw new HttpError(404, "Product not found");
+
+  if (product.storeId.toString() !== store._id.toString()) {
+    throw new HttpError(403, "You do not own this product");
+  }
+  return product;
 }
