@@ -71,3 +71,27 @@ Wrong owner is always **403**, never 401. The user is authenticated, and a 401 w
 ## 7. Cross-check with erd.md
 
 Field names in this matrix must match the schemas: `userId`, `storeId`, `customerId`. If a schema field is named differently, fix the matrix (or the ERD) before writing middleware.
+
+## Chapter 11: Products
+
+| Action                 | Role   | Check                    |
+| ---------------------- | ------ | ------------------------ |
+| `POST /products`       | vendor | auth + resolve store     |
+| `GET /vendor/products` | vendor | auth + store scope       |
+| `PATCH /products/:id`  | vendor | auth + product ownership |
+| `DELETE /products/:id` | vendor | auth + product ownership |
+
+### Notes
+
+- **Resolve store:** the vendor's store is looked up from the logged-in user
+  (`Store.findOne({ userId: req.user.id })`). The client never sends `storeId`
+  in the request body, so a vendor cannot create a product in someone else's store.
+- **Store scope:** `GET /vendor/products` returns only products whose `storeId`
+  matches the vendor's own store.
+- **Product ownership:** load the product by `:id`, then check that
+  `product.storeId` belongs to the logged-in vendor's store.
+  If not, respond with `403`. If the product does not exist, respond with `404`.
+- **Failure codes:** `401` = not logged in, `403` = wrong role or not the owner,
+  `404` = product or store not found.
+- **IDOR test (Postman):** Vendor B sends `PATCH` and `DELETE` on Vendor A's
+  product and must get `403`.
